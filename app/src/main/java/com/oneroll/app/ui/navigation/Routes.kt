@@ -1,0 +1,36 @@
+package com.oneroll.app.ui.navigation
+
+object Routes {
+    const val Splash = "splash"
+    const val Onboarding = "onboarding"
+    const val Home = "home"
+    const val CreateEvent = "create_event"
+    const val Pricing = "pricing"
+    const val Join = "join?code={code}"
+    const val ScanQr = "scan_qr"
+    const val Dashboard = "dashboard/{eventId}"
+    const val Camera = "camera/{eventId}"
+    const val Album = "album/{eventId}"
+    const val Manage = "manage/{eventId}"
+    const val Members = "members/{eventId}"
+    const val PhotoViewer = "photo/{eventId}/{photoId}/{storagePath}/{uploaderName}/{createdAt}"
+    const val UploadStatus = "upload_status"
+    const val Upgrade = "upgrade/{eventId}"
+    const val PaymentPending = "payment_pending/{eventId}/{paymentId}"
+    const val PaymentSuccess = "payment_success/{eventId}"
+    const val PaymentFailed = "payment_failed/{eventId}"
+    const val Settings = "settings"
+
+    fun join(code: String? = null) = if (code.isNullOrBlank()) "join?code=" else "join?code=$code"
+    fun dashboard(eventId: String) = "dashboard/$eventId"
+    fun camera(eventId: String) = "camera/$eventId"
+    fun album(eventId: String) = "album/$eventId"
+    fun manage(eventId: String) = "manage/$eventId"
+    fun members(eventId: String) = "members/$eventId"
+    fun photoViewer(eventId: String, photoId: String, storagePath: String, uploaderName: String, createdAt: String) =
+        "photo/$eventId/$photoId/${java.net.URLEncoder.encode(storagePath, "UTF-8")}/${java.net.URLEncoder.encode(uploaderName, "UTF-8")}/${java.net.URLEncoder.encode(createdAt ?: "", "UTF-8")}"
+    fun upgrade(eventId: String) = "upgrade/$eventId"
+    fun paymentPending(eventId: String, paymentId: String) = "payment_pending/$eventId/$paymentId"
+    fun paymentSuccess(eventId: String) = "payment_success/$eventId"
+    fun paymentFailed(eventId: String) = "payment_failed/$eventId"
+}

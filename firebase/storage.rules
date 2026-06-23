@@ -1,0 +1,43 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function eventDoc(eventId) {
+      return firestore.get(/databases/(default)/documents/events/$(eventId));
+    }
+
+    function isHost(eventId) {
+      return isSignedIn() && eventDoc(eventId).data.hostUserId == request.auth.uid;
+    }
+
+    function isGuest(eventId) {
+      return isSignedIn()
+        && firestore.exists(/databases/(default)/documents/events/$(eventId)/guests/$(request.auth.uid));
+    }
+
+    function canAccessEvent(eventId) {
+      return eventDoc(eventId).data.status == 'active' && (isHost(eventId) || isGuest(eventId));
+    }
+
+    match /events/{eventId}/photos/{userId}/{photoFile} {
+      allow read: if canAccessEvent(eventId);
+      allow write: if isGuest(eventId)
+        && request.auth.uid == userId
+        && request.resource.size < 8 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*')
+        && !exists(/b/$(bucket)/o/events/$(eventId)/photos/$(userId)/$(photoFile));
+    }
+
+    match /events/{eventId}/covers/{coverFile} {
+      allow read: if canAccessEvent(eventId);
+      allow write: if isHost(eventId)
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+  }
+}

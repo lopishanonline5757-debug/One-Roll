@@ -1,0 +1,16 @@
+Vercel project URL:
+https://vercel.com/lopis-projects-685e9ce8/one-roll/settings
+
+Project ID:
+prj_VMew1CogAQ7Lffza4IozZYAEW6I3
+
+Android app API base currently configured in ../local.properties:
+https://one-roll.vercel.app
+
+To fully link this local folder with Vercel CLI, run from this vercel folder:
+vercel link
+
+Then select the existing "one-roll" project.
+
+Do not put Supabase secret/service-role keys in the Android app.
+Put them only in Vercel environment variables.

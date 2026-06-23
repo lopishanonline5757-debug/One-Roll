@@ -1,0 +1,85 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function eventDoc(eventId) {
+      return get(/databases/$(database)/documents/events/$(eventId));
+    }
+
+    function isHost(eventId) {
+      return isSignedIn() && eventDoc(eventId).data.hostUserId == request.auth.uid;
+    }
+
+    function isGuest(eventId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/events/$(eventId)/guests/$(request.auth.uid));
+    }
+
+    function eventActive(eventId) {
+      return eventDoc(eventId).data.status == 'active';
+    }
+
+    function canAccessEvent(eventId) {
+      return eventActive(eventId) && (isHost(eventId) || isGuest(eventId));
+    }
+
+    match /users/{userId} {
+      allow read, write: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    match /events/{eventId} {
+      allow read: if isSignedIn()
+        && resource.data.status == 'active'
+        && (canAccessEvent(eventId) || resource.data.eventCode is string);
+      allow create: if isSignedIn()
+        && request.resource.data.hostUserId == request.auth.uid
+        && request.resource.data.status == 'active';
+      allow update: if isHost(eventId);
+      allow delete: if false;
+
+      match /guests/{guestUserId} {
+        allow read: if canAccessEvent(eventId);
+        allow create: if isSignedIn()
+          && request.auth.uid == guestUserId
+          && eventActive(eventId)
+          && request.resource.data.userId == request.auth.uid
+          && request.resource.data.eventId == eventId
+          && request.resource.data.shotsUsed == 0;
+        allow update: if isSignedIn()
+          && request.auth.uid == guestUserId
+          && eventActive(eventId)
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.eventId == resource.data.eventId
+          && request.resource.data.diff(resource.data).changedKeys().hasOnly(['shotsUsed', 'displayName']);
+        allow delete: if false;
+      }
+
+      match /photos/{photoId} {
+        allow read: if canAccessEvent(eventId);
+        allow create: if isGuest(eventId)
+          && eventActive(eventId)
+          && request.resource.data.eventId == eventId
+          && request.resource.data.uploaderUserId == request.auth.uid
+          && request.resource.data.deleted == false;
+        allow update: if isHost(eventId)
+          || (request.auth.uid == resource.data.uploaderUserId
+            && request.resource.data.diff(resource.data).changedKeys().hasOnly(['deleted']));
+        allow delete: if false;
+      }
+    }
+
+    match /payments/{paymentId} {
+      allow read: if isSignedIn() && resource.data.hostUserId == request.auth.uid;
+      allow create: if isSignedIn()
+        && request.resource.data.hostUserId == request.auth.uid;
+      allow update: if isSignedIn()
+        && resource.data.hostUserId == request.auth.uid;
+      allow delete: if false;
+    }
+  }
+}
